@@ -54,24 +54,20 @@ library(tictoc)
 ::: {.callout-note}
 ## My question
 
-Route (menu, reproduce, or my own; for the menu, which question):
+Route (menu, reproduce, or my own; for the menu, which question): Menu – Darwin's finches
 
-Question, in one sentence:
+Question, in one sentence: Did the mean beak depth and beak length of the medium ground finch (*Geospiza fortis*) and the cactus finch (*G. scandens*) on Daphne Major change between 1975 and 2012?
 
-Prediction, written before any analysis, with a number if you can:
+Prediction, written before any analysis: Based on Grant and Grant [-@grant2006], who linked competition with the large ground finch to smaller beaks in *fortis*, I predict *fortis* beak depth will be smaller in 2012 than in 1975, by roughly 0.5 mm. I expect *scandens* beaks to become blunter (shorter and deeper), and I have no strong prediction for *fortis* beak length.
 
-GitHub repository link:
+GitHub repository link: https://github.com/akulp78/eeb-c177-final-project
 :::
 
 # Question
 
-<!--
-QUESTION (4 points), in one or two paragraphs:
-- Why would a biologist want to know the answer?
-- Where do the data come from? Cite the paper and the data, for example
-  [@donihue2018; @donihue2019data].
-- What is one row, and what are the units of the variables you use?
--->
+Natural selection is usually too slow to watch, but on Daphne Major, a small island in the Galápagos, Peter and Rosemary Grant measured the same finch populations for 40 years and documented evolution as it happened [@grant2014]. Beak size matters because it sets which seeds a finch can crack. In 1982 the large ground finch (*G. magnirostris*) began breeding on the island and competing with the medium ground finch (*G. fortis*) for large, hard seeds. Grant and Grant [-@grant2006] reported that *fortis* beaks diverged from those of *magnirostris* 22 years after its arrival, when the two species together severely depleted the food supply, and that this was the strongest response to natural selection in 33 years of study. Comparing beaks in 1975 and 2012 is a way to check whether that shift shows up across the whole study, and whether the cactus finch (*G. scandens*) changed too.
+
+The data come from the Grants' long-term study and are archived on Dryad [@grant2013data]. There are two files: one for birds measured in 1975 (403 birds) and one for birds measured in 2012 (249 birds). One row is one bird, with its leg-band number, its species, and its beak length and beak depth, both in millimeters.
 
 # Data
 
