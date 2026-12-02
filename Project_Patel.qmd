@@ -71,30 +71,57 @@ The data come from the Grants' long-term study and are archived on Dryad [@grant
 
 # Data
 
-<!--
-DATA (4 points): read your file(s) from data/ with a relative path, check for
-missing values (say what you do with them and why), and build your analysis
-table with the tidyverse.
--->
-
 ```{r}
 #| label: data
-# Example for the hurricane lizards; use your own file name(s):
-# lizards <- read_csv("data/lizards.csv")
+#| message: false
+# read each year; the two files name the beak columns differently
+finch_1975 <- read_csv("data/finch_beaks_1975.csv") |>
+  janitor::clean_names() |>
+  mutate(year = 1975)
 
+finch_2012 <- read_csv("data/finch_beaks_2012.csv") |>
+  rename(beak_length_mm = blength, beak_depth_mm = bdepth) |>
+  mutate(year = 2012)
+
+# stack the two years into one table
+finches_raw <- bind_rows(finch_1975, finch_2012)
+
+# check for missing values and count birds in each group
+skimr::skim(finches_raw)
+finches_raw |> count(species, year)
+
+# the "unknown" bird cannot be assigned to either species group, so drop it
+finches <- finches_raw |>
+  filter(species %in% c("fortis", "scandens"))
+
+finches |> count(species, year)
 ```
+There were no missing values in either file. One bird measured in 2012 is listed as species "unknown". It has band number 99999, which looks like a placeholder, and a beak length of 19.3 mm, much longer than any *fortis* or *scandens*. Because it cannot be placed in either species group, I removed it, leaving 651 birds.
 
-<!--
-FIGURES (4 points, shared with Figure 2 below): Figure 1 shows the data behind
-your question. Axis labels with units, a caption, and colors that work for
-color-blind readers. Refer to it in the text as @fig-data.
--->
 
 ```{r}
 #| label: fig-data
-#| fig-cap: "Replace with a caption that says what the figure shows."
-
+#| fig-cap: "Beak depth and beak length of medium ground finches (fortis) and cactus finches (scandens) measured on Daphne Major in 1975 and 2012. Each point is one bird; boxes show the median and quartiles."
+#| fig-width: 8
+#| fig-height: 6
+finches |>
+  pivot_longer(c(beak_depth_mm, beak_length_mm),
+               names_to = "trait", values_to = "size_mm") |>
+  mutate(trait = if_else(trait == "beak_depth_mm", "Beak depth", "Beak length"),
+         year = factor(year)) |>
+  ggplot(aes(x = year, y = size_mm, color = year)) +
+  geom_jitter(width = 0.2, alpha = 0.4) +
+  geom_boxplot(fill = NA, outlier.shape = NA, color = "black", width = 0.4) +
+  facet_grid(trait ~ species, scales = "free_y") +
+  scale_color_manual(values = c("1975" = "#E69F00", "2012" = "#0072B2"),
+                     guide = "none") +
+  labs(x = "Year", y = "Beak size (mm)") +
+  jtools::theme_nice() +
+  theme(axis.text = element_text(size = 12),
+        axis.title = element_text(size = 14),
+        strip.text = element_text(size = 12))
 ```
+@fig-data shows every bird in each species and year. *Fortis* beaks look shallower in 2012 than in 1975, while *scandens* beaks look shorter and slightly deeper; *fortis* beak length looks about the same.
 
 # Measurement
 
