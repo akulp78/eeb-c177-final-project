@@ -171,32 +171,42 @@ finch_observed |> select(-data)
 
 # Possible worlds
 
-<!--
-POSSIBLE WORLDS (10 points):
-1. Before any code, write two or three sentences below: how you build your
-   worlds and why. Are you asking "how much could my number move?"
-   (bootstrap, which gives an interval) or "could chance alone produce it?"
-   (shuffle, which gives a p-value)? What do you resample or shuffle, and
-   within which groups, so the worlds match how the data were collected?
-2. Write make_world(), plan the runs with expand_grid() (at least 100),
-   call set.seed() once before the batch, build the worlds with map(), and
-   measure them with map_vec().
-3. Put tic() before the simulation and toc() after it, and report the total
-   time.
-4. Show one world next to the real data before you trust them all.
--->
-
-How I build my worlds, and why:
+How I build my worlds, and why: I ask whether chance alone could produce a change as large as the one I observed, so I build worlds with no real change by shuffling the year labels within each species, which gives a p-value. The 1975 and 2012 birds are two separate samples, so if beaks did not change, which birds were labeled 1975 and which 2012 would be arbitrary. Shuffling within each species keeps each species' sample sizes for both years and keeps the two species apart, which matches how the data was collected.
 
 ```{r}
 #| label: worlds
+# make_world: shuffle the year labels within one species' table
+# input:  one species' table; output: the same table with year shuffled
+shuffle_years <- function(data) {
+  data |> mutate(year = sample(year))
+}
 
+set.seed(2026)                           # once, before the whole batch
+tic("shuffled worlds")
+finch_worlds <- finch_nested |>
+   expand_grid(randomization = 1:1000) |>   # 1,000 shuffled worlds per species
+  mutate(world = map(data, shuffle_years)) |>
+  mutate(depth_diff  = map_vec(world, \(d) year_difference(d, "beak_depth_mm")),
+         length_diff = map_vec(world, \(d) year_difference(d, "beak_length_mm")))
+toc()
 ```
 
 ```{r}
 #| label: one-world
+# compare the real fortis data with the first shuffled fortis world
+real_fortis      <- finch_nested$data[[1]]
+one_world_fortis <- finch_worlds$world[[1]]
 
+tibble(
+  table            = c("real data", "one shuffled world"),
+  birds_1975       = c(sum(real_fortis$year == 1975), sum(one_world_fortis$year == 1975)),
+  birds_2012       = c(sum(real_fortis$year == 2012), sum(one_world_fortis$year == 2012)),
+  depth_difference = c(year_difference(real_fortis, "beak_depth_mm"),
+                       year_difference(one_world_fortis, "beak_depth_mm"))
+)
 ```
+
+In the first shuffled world for *fortis*, the number of birds in each year is the same as in the real data, but the change in beak depth drops from −0.566 mm to 0.041 mm, so shuffling keeps the sample sizes and removes any real difference between years.
 
 <!--
 Figure 2: the simulated numbers with your observed number marked. Refer to it
@@ -205,9 +215,37 @@ as @fig-worlds.
 
 ```{r}
 #| label: fig-worlds
-#| fig-cap: "Replace with a caption that says what the figure shows."
+#| fig-cap: "Change in mean beak size (2012 minus 1975) in 1,000 worlds where year labels were shuffled within each species (grey bars). The orange line marks the change observed in the real data."
+#| fig-width: 8
+#| fig-height: 6
+# long versions: one row per species x trait (observed) and per world (shuffled)
+finch_observed_long <- finch_observed |>
+  select(species, depth_diff, length_diff) |>
+  pivot_longer(c(depth_diff, length_diff),
+               names_to = "trait", values_to = "observed") |>
+  mutate(trait = if_else(trait == "depth_diff", "Beak depth", "Beak length"))
 
+finch_worlds_long <- finch_worlds |>
+  select(species, randomization, depth_diff, length_diff) |>
+  pivot_longer(c(depth_diff, length_diff),
+               names_to = "trait", values_to = "difference") |>
+  mutate(trait = if_else(trait == "depth_diff", "Beak depth", "Beak length"))
+
+finch_worlds_long |>
+  ggplot(aes(x = difference)) +
+  geom_histogram(binwidth = 0.02, fill = "grey70", color = "white") +
+  geom_vline(data = finch_observed_long, aes(xintercept = observed),
+             color = "#D55E00", linewidth = 1) +
+  facet_grid(trait ~ species) +
+  labs(x = "Change in mean, 2012 minus 1975 (mm)",
+       y = "Number of shuffled worlds") +
+  jtools::theme_nice() +
+  theme(axis.text = element_text(size = 12),
+        axis.title = element_text(size = 14),
+        strip.text = element_text(size = 12))
 ```
+
+@fig-worlds shows what chance alone produces when there is no real change. For *fortis* beak depth and *scandens* beak length, the observed change lies far outside every shuffled world. The observed increase in *scandens* beak depth sits at the edge of the shuffled values, so chance rarely produces it, while the small change in *fortis* beak length falls in the middle of the shuffled worlds.
 
 # Answer
 
