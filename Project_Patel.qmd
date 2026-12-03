@@ -249,21 +249,25 @@ finch_worlds_long |>
 
 # Answer
 
-<!--
-ANSWER (4 points):
-- The answer to your question, with numbers from your possible worlds
-  (summarize them in a table, @tbl-worlds).
-- Your interpretation: what does it mean, and how does it compare with your
-  prediction?
-- One limitation and one next step.
-At least 500 words for the whole report, and at least two figures.
--->
-
 ```{r}
 #| label: tbl-worlds
-#| tbl-cap: "Replace with a caption for your results table."
-
+#| tbl-cap: "Observed change in mean beak size (2012 minus 1975) for each species and trait, the middle 95% of changes in 1,000 shuffled worlds, and the two-sided p-value."
+finch_worlds_long |>
+  left_join(finch_observed_long, by = c("species", "trait")) |>
+  group_by(species, trait, observed) |>
+  summarise(lower   = quantile(difference, 0.025),
+            upper   = quantile(difference, 0.975),
+            p_value = (1 + sum(abs(difference) >= abs(observed))) / (n() + 1),
+            .groups = "drop") |>
+  knitr::kable(digits = 3,
+               col.names = c("Species", "Trait", "Observed change (mm)",
+                             "Shuffled 2.5%", "Shuffled 97.5%", "p-value"))
 ```
+Beaks changed in both species between 1975 and 2012, but not in every trait (@tbl-worlds). *Fortis* beaks became about 0.57 mm shallower, and none of the 1,000 shuffled worlds produced a change that large (p < 0.001). *Fortis* beak length barely changed (−0.05 mm), and 561 of 1,000 shuffled worlds were at least as extreme (p = 0.56), so chance easily explains it. *Scandens* beaks became about 0.70 mm shorter (p < 0.001) and about 0.23 mm deeper (p = 0.016). Only 15 of 1,000 shuffled worlds reached a depth change that large.
+
+These results match my prediction. The drop in *fortis* beak depth points the same way as Grant and Grant [-@grant2006], who linked smaller *fortis* beaks to competition with the large ground finch. *Scandens* beaks became shorter and deeper which means blunter, and the two beak traits did not change together in either species, which is why measuring them separately mattered.
+
+One limitation is that the 2012 birds include immigrants and are not simply the descendants of the 1975 birds, so a change in the mean beak size does not by itself show evolution within one population. It could also reflect which birds moved onto the island. These two snapshots also can't show when this change happened. A next step would be to bootstrap birds within each species and year to put a confidence interval on each change, which could show how precisely we know its size, or to add measurements from the years between 1975 and 2012 to see whether the *fortis* drop lines up with the arrival of the large ground finch.
 
 # Code authorship
 
